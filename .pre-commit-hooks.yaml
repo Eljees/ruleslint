@@ -1,0 +1,7 @@
+- id: ruleslint
+  name: ruleslint (AI agent instruction linter)
+  description: Lint CLAUDE.md, AGENTS.md, CODEX.md, .cursorrules, Copilot instructions, and SKILL.md
+  entry: ruleslint check .
+  language: system
+  pass_filenames: false
+  always_run: true

@@ -1,10 +1,11 @@
 [package]
 name = "ruleslint"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 description = "Fast, deterministic linter, drift detector & token-budget auditor for CLAUDE.md, AGENTS.md, .cursorrules, and SKILL.md"
 repository = "https://github.com/namnhcntt/ruleslint"
+homepage = "https://github.com/namnhcntt/ruleslint"
 readme = "README.md"
 keywords = ["linter", "claude", "agents", "cursor", "cli"]
 categories = ["command-line-utilities", "development-tools"]
@@ -24,3 +25,6 @@ walkdir = "2"
 
 [dev-dependencies]
 tempfile = "3"
+
+[profile.release]
+strip = true

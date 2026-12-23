@@ -4,6 +4,7 @@ pub mod rl003_budget;
 pub mod rl004_drift;
 pub mod rl005_skill;
 pub mod rl006_env;
+pub mod rl007_duplicate;
 
 use std::path::PathBuf;
 
@@ -88,6 +89,11 @@ pub const ALL_RULES: &[RuleMetadata] = &[
         name: "env-var-drift",
         description: "Flags environment variables referenced in instruction files that are missing from .env.example.",
     },
+    RuleMetadata {
+        id: "RL007",
+        name: "duplicate-rule-monorepo",
+        description: "Flags substantive rules duplicated across multiple instruction files in the same repository.",
+    },
 ];
 
 pub struct LintContext {
@@ -116,6 +122,9 @@ pub fn run_all_rules(ctx: &LintContext) -> Vec<Diagnostic> {
     }
     if !ctx.config.is_rule_ignored("RL006") {
         diagnostics.extend(rl006_env::check(ctx));
+    }
+    if !ctx.config.is_rule_ignored("RL007") {
+        diagnostics.extend(rl007_duplicate::check(ctx));
     }
 
     diagnostics.sort_by(|a, b| {

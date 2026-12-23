@@ -18,15 +18,40 @@ Teams now maintain 2–10 agent instruction files per repository. Over time they
 - **Unsafe `SKILL.md` files** slip in missing frontmatter, hidden zero-width Unicode, or `curl ... | bash`.
 - **Undocumented env vars** referenced in instructions are missing from `.env.example`.
 
-`ruleslint` catches all six deterministically in a single Rust binary (<50ms on typical repos), with `text`, `json`, and **SARIF 2.1.0** output for CI and GitHub Code Scanning.
+- **Copy-pasted rules** across nested `CLAUDE.md` / `AGENTS.md` files get loaded (and paid for) twice.
+
+`ruleslint` catches all seven deterministically in a single Rust binary (<50ms on typical repos), with `text`, `json`, and **SARIF 2.1.0** output for CI and GitHub Code Scanning.
 
 ---
 
 ## Install
 
+### Prebuilt binaries
+
+Each [release](https://github.com/namnhcntt/ruleslint/releases) ships `ruleslint-<tag>-<target>.tar.gz` (`.zip` on Windows) plus `SHA256SUMS.txt`.
+
+| Platform | Target |
+| :--- | :--- |
+| Linux x86_64 | `x86_64-unknown-linux-gnu` |
+| Linux arm64 | `aarch64-unknown-linux-gnu` |
+| macOS Intel | `x86_64-apple-darwin` |
+| macOS Apple Silicon | `aarch64-apple-darwin` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` |
+
+```bash
+TAG=v0.2.0
+TARGET=aarch64-apple-darwin   # pick from the table above
+BASE="https://github.com/namnhcntt/ruleslint/releases/download/$TAG"
+curl -fsSLO "$BASE/ruleslint-$TAG-$TARGET.tar.gz"
+curl -fsSLO "$BASE/SHA256SUMS.txt"
+grep " ruleslint-$TAG-$TARGET.tar.gz$" SHA256SUMS.txt | shasum -a 256 -c -
+tar -xzf "ruleslint-$TAG-$TARGET.tar.gz" ruleslint
+./ruleslint --version
+```
+
 ### From GitHub (Cargo)
 ```bash
-cargo install --git https://github.com/namnhcntt/ruleslint --tag v0.1.0
+cargo install --git https://github.com/namnhcntt/ruleslint --tag v0.2.0
 ```
 
 ### Build from source
@@ -40,18 +65,20 @@ cargo build --release
 ### GitHub Action
 ```yaml
 - name: Lint AI agent instructions
-  uses: namnhcntt/ruleslint@v0.1.0
+  uses: namnhcntt/ruleslint@v0.2.0
   with:
     path: "."
     strict: "false"
 ```
+
+When pinned to a `vX.Y.Z` tag, the action downloads the checksum-verified prebuilt binary on Linux and macOS runners. Other refs and platforms build from source with Cargo.
 
 ### Pre-commit Hook
 Add to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/namnhcntt/ruleslint
-    rev: v0.1.0
+    rev: v0.2.0
     hooks:
       - id: ruleslint
 ```
@@ -105,9 +132,9 @@ TOTAL (2 files)            2.1 KB       486    0.24%  [░░░░░░░░�
 
 ---
 
-## Rules Reference (`RL001`–`RL006`)
+## Rules Reference (`RL001`–`RL007`)
 
-All 6 rules run deterministically offline with zero API keys:
+All 7 rules run deterministically offline with zero API keys:
 
 | Rule | Name | Default Severity | What it checks |
 | :--- | :--- | :--- | :--- |
@@ -117,6 +144,7 @@ All 6 rules run deterministically offline with zero API keys:
 | `RL004` | `cross-agent-drift` | `error` / `warning` | Detects conflicting directives across `CLAUDE.md`, `AGENTS.md`, `CODEX.md`, `.cursorrules`, `.github/copilot-instructions.md`, `GEMINI.md` (package manager, test runner, indentation) and flags major size divergence. |
 | `RL005` | `skill-hygiene-safety` | `error` / `warning` | Validates `SKILL.md` YAML frontmatter (`name`, `description <= 500 chars`), flags hidden/zero-width Unicode characters, and blocks unguarded `curl|wget ... | sh/bash` patterns. |
 | `RL006` | `env-var-drift` | `warning` | When `.env.example` exists, flags `$VAR`, `process.env.VAR`, `os.environ["VAR"]`, and `env::var("VAR")` references missing from `.env.example` (ignoring standard system/CI vars). |
+| `RL007` | `duplicate-rule-monorepo` | `warning` | Flags a bullet or paragraph repeated in another instruction file, ignoring case, whitespace and list markers. Skips code blocks, headings, frontmatter and text under 40 characters or 6 words. The copy closest to the repo root is treated as canonical. |
 
 ---
 
@@ -155,9 +183,10 @@ exclude = []
 
 ## Roadmap
 
-- [ ] `RL007`: Duplicate rule detection across nested monorepo `CLAUDE.md` / `AGENTS.md` files
+- [x] `RL007`: Duplicate rule detection across nested monorepo `CLAUDE.md` / `AGENTS.md` files
 - [ ] `ruleslint fix`: Safe auto-fixes for frontmatter scaffolding and broken relative links
-- [ ] Prebuilt release binaries (macOS / Linux / Windows) & Homebrew formula
+- [x] Prebuilt release binaries (macOS / Linux / Windows)
+- [ ] Homebrew formula
 - [ ] Crates.io publication (`cargo install ruleslint`)
 
 ## License

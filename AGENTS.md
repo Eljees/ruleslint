@@ -18,7 +18,7 @@ cargo run -- budget .
 
 - `src/lib.rs` — command runner (`check`, `budget`, `audit`, `init`)
 - `src/discovery.rs` — auto-discovery of agent instruction files
-- `src/rules/mod.rs` — deterministic rule engine (`RL001`–`RL006`)
+- `src/rules/mod.rs` — deterministic rule engine (`RL001`–`RL007`)
 - `src/ai.rs` — optional Anthropic / OpenAI semantic audit (requires `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`)
 - `src/output.rs` — `text`, `json`, and SARIF 2.1.0 formatters
 - `tests/integration_tests.rs` — CLI integration test suite

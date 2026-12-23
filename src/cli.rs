@@ -16,7 +16,7 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Lint agent instruction files with deterministic rules (RL001-RL006)
+    /// Lint agent instruction files with deterministic rules (RL001-RL007)
     Check(CheckArgs),
     /// Show token budget breakdown and % of 200k context window
     Budget(BudgetArgs),

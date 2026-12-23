@@ -37,10 +37,47 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Build ruleslint
+    - name: Install ruleslint
+      id: install
       shell: bash
+      env:
+        ACTION_REF: ${{ github.action_ref }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
-        cargo build --release --manifest-path "${{ github.action_path }}/Cargo.toml" --target-dir "${{ github.action_path }}/target"
+        set -euo pipefail
+        target=""
+        case "$(uname -s)-$(uname -m)" in
+          Linux-x86_64) target="x86_64-unknown-linux-gnu" ;;
+          Linux-aarch64 | Linux-arm64) target="aarch64-unknown-linux-gnu" ;;
+          Darwin-x86_64) target="x86_64-apple-darwin" ;;
+          Darwin-arm64) target="aarch64-apple-darwin" ;;
+        esac
+
+        if [[ -n "$target" && "$ACTION_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          asset="ruleslint-${ACTION_REF}-${target}.tar.gz"
+          base="https://github.com/namnhcntt/ruleslint/releases/download/${ACTION_REF}"
+          dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/ruleslint.XXXXXX")"
+          echo "Downloading ${base}/${asset}"
+          curl -fsSL --retry 3 -o "$dir/$asset" "$base/$asset"
+          curl -fsSL --retry 3 -o "$dir/SHA256SUMS.txt" "$base/SHA256SUMS.txt"
+          expected="$(awk -v f="$asset" '$2 == f {print $1}' "$dir/SHA256SUMS.txt")"
+          if command -v sha256sum >/dev/null 2>&1; then
+            actual="$(sha256sum "$dir/$asset" | awk '{print $1}')"
+          else
+            actual="$(shasum -a 256 "$dir/$asset" | awk '{print $1}')"
+          fi
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::SHA256 mismatch for $asset (expected '${expected}', got '${actual}')"
+            exit 1
+          fi
+          echo "SHA256 verified: $actual"
+          tar -xzf "$dir/$asset" -C "$dir" ./ruleslint
+          echo "bin=$dir/ruleslint" >> "$GITHUB_OUTPUT"
+        else
+          echo "Building from source (ref: '${ACTION_REF}')"
+          cargo build --release --manifest-path "$ACTION_PATH/Cargo.toml" --target-dir "$ACTION_PATH/target"
+          echo "bin=$ACTION_PATH/target/release/ruleslint" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Run ruleslint check
       shell: bash
@@ -61,4 +98,4 @@ runs:
         if [ -n "${{ inputs.config }}" ]; then
           ARGS+=("--config" "${{ inputs.config }}")
         fi
-        "${{ github.action_path }}/target/release/ruleslint" "${ARGS[@]}"
+        "${{ steps.install.outputs.bin }}" "${ARGS[@]}"

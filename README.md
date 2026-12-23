@@ -101,6 +101,15 @@ ruleslint budget .
 ruleslint init
 ```
 
+### Shell completions
+
+`ruleslint completions <SHELL>` writes a script to stdout for `bash`, `zsh`, `fish`, or `powershell`.
+For example, generate a Zsh completion file and place it in a directory in your `fpath`:
+
+```bash
+ruleslint completions zsh > _ruleslint
+```
+
 ### Example Output: `ruleslint check`
 
 ```text

@@ -7,14 +7,17 @@ pub mod rules;
 pub mod tokens;
 
 use std::fs;
+use std::io::{self, Write};
 use std::path::Path;
 use std::time::Instant;
 
+use clap::CommandFactory;
 use thiserror::Error;
 
 use crate::ai::{run_audit, AuditError};
 use crate::cli::{
-    AuditArgs, BudgetArgs, BudgetFormat, CheckArgs, Cli, Command, InitArgs, OutputFormat,
+    AuditArgs, BudgetArgs, BudgetFormat, CheckArgs, Cli, Command, CompletionShell, InitArgs,
+    OutputFormat,
 };
 use crate::config::{Config, ConfigError, CONFIG_FILE_NAME};
 use crate::discovery::discover_files;
@@ -45,7 +48,22 @@ pub fn run(cli: Cli) -> Result<i32, AppError> {
         Command::Budget(args) => run_budget(args),
         Command::Audit(args) => run_audit_cmd(args),
         Command::Init(args) => run_init(args),
+        Command::Completions { shell } => run_completions(shell),
     }
+}
+
+fn run_completions(shell: CompletionShell) -> Result<i32, AppError> {
+    let mut command = Cli::command();
+    let name = command.get_name().to_owned();
+    let mut script = Vec::new();
+    clap_complete::generate(
+        clap_complete::Shell::from(shell),
+        &mut command,
+        name,
+        &mut script,
+    );
+    io::stdout().lock().write_all(&script)?;
+    Ok(0)
 }
 
 fn resolve_root(path: &Path) -> Result<std::path::PathBuf, AppError> {

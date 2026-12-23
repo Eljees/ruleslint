@@ -27,6 +27,43 @@ fn write(dir: &Path, rel: &str, content: &str) {
 }
 
 #[test]
+fn completions_print_a_script_for_each_supported_shell() {
+    let tmp = TempDir::new().unwrap();
+    for (shell, marker) in [
+        ("bash", "_ruleslint()"),
+        ("zsh", "#compdef ruleslint"),
+        ("fish", "complete -c ruleslint"),
+        ("powershell", "Register-ArgumentCompleter"),
+    ] {
+        let output = run_cli(&["completions", shell], tmp.path());
+        assert!(
+            output.status.success(),
+            "{shell}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.stderr.is_empty(), "{shell} wrote to stderr");
+        let script = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            script.contains(marker),
+            "{shell} output is missing {marker}"
+        );
+        assert!(
+            script.contains("budget"),
+            "{shell} output is missing a subcommand"
+        );
+    }
+}
+
+#[test]
+fn completions_reject_an_unsupported_shell_without_writing_a_script() {
+    let tmp = TempDir::new().unwrap();
+    let output = run_cli(&["completions", "elvish"], tmp.path());
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("elvish"));
+}
+
+#[test]
 fn rl001_flags_broken_paths_and_links_and_allows_valid_globs_and_urls() {
     let tmp = TempDir::new().unwrap();
     write(tmp.path(), "src/main.rs", "fn main() {}\n");

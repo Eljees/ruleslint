@@ -45,7 +45,7 @@ BASE="https://github.com/namnhcntt/ruleslint/releases/download/$TAG"
 curl -fsSLO "$BASE/ruleslint-$TAG-$TARGET.tar.gz"
 curl -fsSLO "$BASE/SHA256SUMS.txt"
 grep " ruleslint-$TAG-$TARGET.tar.gz$" SHA256SUMS.txt | shasum -a 256 -c -
-tar -xzf "ruleslint-$TAG-$TARGET.tar.gz" ruleslint
+tar -xzf "ruleslint-$TAG-$TARGET.tar.gz" ./ruleslint
 ./ruleslint --version
 ```
 
